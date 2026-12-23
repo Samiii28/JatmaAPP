@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>jhatmaAPP · Planificador Jhatm</title>
+  <title>JatmaAPP · Planificador Jhatm</title>
 
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#041311">
@@ -44,7 +44,7 @@
 </head>
 <body class="islamic-bg text-emerald-50 min-h-screen antialiased">
   <main class="max-w-xl mx-auto px-4 py-6 space-y-4">
-    <!-- Cabecera islámica -->
+    <!-- Cabecera -->
     <header class="islamic-card rounded-3xl p-4 relative overflow-hidden">
       <svg class="w-24 h-24 text-amber-300/10 absolute -right-4 -top-4 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.4">
         <rect x="20" y="20" width="60" height="60" />
@@ -60,7 +60,7 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="font-display text-xl font-bold tracking-wide text-amber-100">jhatmaAPP</h1>
+              <h1 class="font-display text-xl font-bold tracking-wide text-amber-100">JatmaAPP</h1>
               <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300">Jhatm</span>
             </div>
             <p id="summary" class="text-xs text-emerald-200/75 mt-0.5"></p>
@@ -72,8 +72,8 @@
       </div>
       <div class="mt-3.5 space-y-1.5 relative">
         <div class="flex justify-between text-[11px] text-emerald-200/70">
-          <span id="progressLabel">Progreso del Jhatm</span>
-          <span id="progressPct" class="text-amber-300 font-semibold">0%</span>
+          <span>Progreso del Jhatm</span>
+          <span id="progressPct" class="text-amber-300 font-semibold">0.0%</span>
         </div>
         <div class="w-full h-2 rounded-full bg-emerald-950 border border-emerald-800/70 overflow-hidden">
           <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width:0%"></div>
@@ -81,11 +81,11 @@
       </div>
     </header>
 
-    <!-- Configuración de ritmo y fechas -->
+    <!-- Configuración de duración, fechas (con calendario al clicar) y bloques -->
     <section class="islamic-card rounded-3xl p-4 space-y-3">
       <div class="grid grid-cols-3 gap-2.5">
         <div>
-          <label class="block text-[11px] text-emerald-200/70 mb-1">Duración</label>
+          <label for="daysPreset" class="block text-[11px] text-emerald-200/70 mb-1">Duración</label>
           <select id="daysPreset" onchange="onDaysPresetChange()" class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-2.5 py-2 text-xs text-emerald-50">
             <option value="365">365 días</option>
             <option value="180">180 días</option>
@@ -95,12 +95,12 @@
           </select>
         </div>
         <div>
-          <label class="block text-[11px] text-emerald-200/70 mb-1">Días (manual)</label>
+          <label for="customDays" class="block text-[11px] text-emerald-200/70 mb-1">Días (manual)</label>
           <input id="customDays" type="number" min="1" max="3650" onchange="onCustomDaysChange()"
             class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-2.5 py-2 text-xs text-emerald-50 disabled:opacity-45" />
         </div>
         <div>
-          <label class="block text-[11px] text-emerald-200/70 mb-1">Bloques/día</label>
+          <label for="slots" class="block text-[11px] text-emerald-200/70 mb-1">Bloques/día</label>
           <select id="slots" onchange="updateSettings()" class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-2.5 py-2 text-xs text-emerald-50">
             <option value="1">1 bloque</option>
             <option value="2">2 bloques</option>
@@ -113,14 +113,20 @@
 
       <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-amber-400/15">
         <div>
-          <label for="startDate" class="block text-[11px] text-emerald-200/70 mb-1">Fecha de inicio</label>
-          <input id="startDate" type="date" onchange="onDateRangeChange('start')"
-            class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-2.5 py-2 text-xs text-emerald-50" />
+          <span class="block text-[11px] text-emerald-200/70 mb-1">Fecha de inicio</span>
+          <button type="button" onclick="openDatePicker('start')"
+            class="w-full text-left bg-[#041311] hover:border-amber-400/60 border border-emerald-800/90 rounded-xl px-3 py-2 text-xs text-emerald-50 flex items-center justify-between transition">
+            <span id="startDateLabel">—</span>
+            <span class="text-amber-300">📅</span>
+          </button>
         </div>
         <div>
-          <label for="endDate" class="block text-[11px] text-emerald-200/70 mb-1">Fecha de fin</label>
-          <input id="endDate" type="date" onchange="onDateRangeChange('end')"
-            class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-2.5 py-2 text-xs text-emerald-50" />
+          <span class="block text-[11px] text-emerald-200/70 mb-1">Fecha de fin</span>
+          <button type="button" onclick="openDatePicker('end')"
+            class="w-full text-left bg-[#041311] hover:border-amber-400/60 border border-emerald-800/90 rounded-xl px-3 py-2 text-xs text-emerald-50 flex items-center justify-between transition">
+            <span id="endDateLabel">—</span>
+            <span class="text-amber-300">📅</span>
+          </button>
         </div>
       </div>
 
@@ -133,30 +139,18 @@
       </div>
     </section>
 
-    <!-- Calendario interactivo mensual -->
-    <section class="islamic-card rounded-3xl p-4 space-y-3">
+    <!-- Selector de día del plan (sin calendario fijo) -->
+    <section class="islamic-card rounded-3xl p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 id="calendarTitle" class="font-display text-base font-semibold text-amber-100 capitalize"></h2>
-          <p id="dayMeta" class="text-[11px] text-emerald-200/75"></p>
-        </div>
+        <label for="daySelect" class="text-xs text-amber-200 font-medium">Día del Jhatm</label>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="shiftMonth(-1)" class="w-8 h-8 rounded-xl bg-[#041311] border border-emerald-800 text-xs hover:border-amber-400/50">◀</button>
-          <button type="button" onclick="jumpToActiveDay()" class="px-2.5 h-8 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-medium">Hoy</button>
-          <button type="button" onclick="shiftMonth(1)" class="w-8 h-8 rounded-xl bg-[#041311] border border-emerald-800 text-xs hover:border-amber-400/50">▶</button>
+          <button type="button" onclick="stepDay(-1)" class="px-2.5 py-1 rounded-xl bg-[#041311] border border-emerald-800 text-xs hover:border-amber-400/50">◀</button>
+          <button type="button" onclick="jumpToActiveDay()" class="px-2.5 py-1 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-medium">Hoy</button>
+          <button type="button" onclick="stepDay(1)" class="px-2.5 py-1 rounded-xl bg-[#041311] border border-emerald-800 text-xs hover:border-amber-400/50">▶</button>
         </div>
       </div>
-
-      <div class="grid grid-cols-7 text-center text-[11px] text-amber-300/80 font-medium pb-1">
-        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
-      </div>
-      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
-
-      <div class="flex flex-wrap items-center gap-3 text-[11px] text-emerald-200/70 pt-1">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Seleccionado</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-emerald-400 inline-block"></span>Día actual</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600/60 inline-block"></span>Completado</span>
-      </div>
+      <select id="daySelect" onchange="selectDay(this.value)" class="w-full bg-[#041311] border border-emerald-800/90 rounded-xl px-3 py-2.5 text-xs font-medium text-emerald-50"></select>
+      <p id="dayMeta" class="text-xs text-emerald-200/75"></p>
     </section>
 
     <div class="gold-divider"></div>
@@ -164,6 +158,33 @@
     <!-- Bloques del día seleccionado -->
     <section id="planList" class="space-y-2.5"></section>
   </main>
+
+  <!-- Modal de calendario SOLO al clicar fecha de inicio o fin -->
+  <div id="pickerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="closeDatePicker(event)">
+    <div class="islamic-card w-full max-w-sm rounded-3xl p-4 space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <div>
+          <div id="pickerTitle" class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Elegir fecha</div>
+          <div id="pickerMonthLabel" class="font-display text-base font-bold text-amber-100 capitalize"></div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="shiftPickerMonth(-1)" class="w-8 h-8 rounded-xl bg-[#041311] border border-emerald-800 text-xs">◀</button>
+          <button type="button" onclick="shiftPickerMonth(1)" class="w-8 h-8 rounded-xl bg-[#041311] border border-emerald-800 text-xs">▶</button>
+          <button type="button" onclick="closeDatePicker()" class="w-8 h-8 rounded-xl bg-[#041311] border border-emerald-800 text-xs text-amber-200">✕</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-7 text-center text-[11px] text-amber-300/80 font-medium">
+        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+      </div>
+      <div id="pickerGrid" class="grid grid-cols-7 gap-1"></div>
+
+      <div class="flex justify-between items-center pt-1 text-xs">
+        <button type="button" onclick="pickTodayInModal()" class="px-3 py-1.5 rounded-xl bg-emerald-900/70 border border-emerald-700 text-emerald-100">Hoy</button>
+        <button type="button" onclick="closeDatePicker()" class="px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-200">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const SURAHS = [
@@ -200,44 +221,57 @@
       4: ["Bloque 1", "Bloque 2", "Bloque 3", "Bloque 4"],
       5: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
     };
-    const KEY = "jhatma_app_planner_v6";
-    const QURAN_CACHE_KEY = "jhatma_quran_cache_v1";
+    const KEY = "jatma_app_planner_v7";
+    const QURAN_CACHE_KEY = "jatma_quran_cache_v1";
     const PRESETS = [365, 180, 90, 30];
+    const MS_PER_DAY = 86400000;
 
-    const fmtMonth = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" });
-    const fmtLong = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    const fmtShort = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    const fmtLong = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const fmtMonth = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
 
     let openPreviewKey = null;
     let previewLimit = 3;
     let quranCache = loadQuranCache();
+    let pickerTarget = null; // 'start' | 'end'
+    let pickerYear = 2026;
+    let pickerMonth = 0;
 
-    function parseLocalDate(isoStr) {
-      const [y, m, d] = (isoStr || "").split("-").map(Number);
-      if (!y || !m || !d) return new Date();
-      return new Date(y, m - 1, d, 12, 0, 0);
+    function isValidIso(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return false;
+      const [y, m, d] = iso.split("-").map(Number);
+      if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
     }
 
-    function toIsoDate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
+    function toUtcMs(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function fromUtcMs(ms) {
+      const dt = new Date(ms);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dt.getUTCDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
     }
 
-    function addDaysIso(isoStr, deltaDays) {
-      const dt = parseLocalDate(isoStr);
-      dt.setDate(dt.getDate() + deltaDays);
-      return toIsoDate(dt);
+    function addDaysIso(iso, deltaDays) {
+      const safe = isValidIso(iso) ? iso : todayKey();
+      return fromUtcMs(toUtcMs(safe) + deltaDays * MS_PER_DAY);
     }
 
     function diffDaysInclusive(startIso, endIso) {
-      const a = parseLocalDate(startIso);
-      const b = parseLocalDate(endIso);
-      return Math.max(1, Math.round((b.getTime() - a.getTime()) / 86400000) + 1);
+      const a = toUtcMs(isValidIso(startIso) ? startIso : todayKey());
+      const b = toUtcMs(isValidIso(endIso) ? endIso : a);
+      return Math.max(1, Math.min(3650, Math.floor((b - a) / MS_PER_DAY) + 1));
     }
 
     function todayKey() {
-      return toIsoDate(new Date());
+      const now = new Date();
+      return fromUtcMs(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
     }
 
     function defaultState() {
@@ -247,8 +281,6 @@
         isCustomDays: false,
         startDate: start,
         endDate: addDaysIso(start, 364),
-        viewYear: parseLocalDate(start).getFullYear(),
-        viewMonth: parseLocalDate(start).getMonth(),
         slots: 5,
         edition: "quran-uthmani",
         cursor: 0,
@@ -261,11 +293,23 @@
     let state = loadState();
     function loadState() {
       try {
-        const parsed = { ...defaultState(), ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+        const base = defaultState();
+        const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+        const parsed = { ...base, ...raw };
+        parsed.days = Math.max(1, Math.min(3650, Math.round(Number(parsed.days) || 365)));
+        parsed.slots = [1, 2, 3, 4, 5].includes(Number(parsed.slots)) ? Number(parsed.slots) : 5;
+        parsed.cursor = Math.max(0, Math.min(TOTAL_AYAHS, Math.round(Number(parsed.cursor) || 0)));
+        if (!isValidIso(parsed.startDate)) parsed.startDate = base.startDate;
+        if (!isValidIso(parsed.endDate) || toUtcMs(parsed.endDate) < toUtcMs(parsed.startDate)) {
+          parsed.endDate = addDaysIso(parsed.startDate, parsed.days - 1);
+        } else {
+          parsed.days = diffDaysInclusive(parsed.startDate, parsed.endDate);
+        }
         if (parsed.dayKey !== todayKey()) {
           parsed.dayKey = todayKey();
           parsed.doneSlots = [];
         }
+        if (!Array.isArray(parsed.doneSlots)) parsed.doneSlots = [];
         return parsed;
       } catch {
         return defaultState();
@@ -305,6 +349,10 @@
       return Math.max(1, Math.ceil(TOTAL_AYAHS / Math.max(1, daysCount)));
     }
 
+    function getMaxPlanDays(daysCount) {
+      return Math.min(daysCount, Math.ceil(TOTAL_AYAHS / getDayQuota(daysCount)));
+    }
+
     function getDayStartOffset(dayNum, daysCount) {
       const quota = getDayQuota(daysCount);
       return Math.min(TOTAL_AYAHS, (Math.max(1, dayNum) - 1) * quota);
@@ -312,7 +360,8 @@
 
     function getActiveDayNumber() {
       const quota = getDayQuota(state.days);
-      return Math.min(state.days, Math.floor(state.cursor / quota) + 1);
+      const maxPlan = getMaxPlanDays(state.days);
+      return Math.min(maxPlan, Math.floor(state.cursor / quota) + 1);
     }
 
     function splitQuotaIntoBlocks(startGlobal, endGlobal, slotsCount) {
@@ -333,70 +382,87 @@
       return blocks;
     }
 
-    function syncViewMonthToSelectedDay() {
-      const dt = parseLocalDate(addDaysIso(state.startDate, (state.selectedDay || 1) - 1));
-      state.viewYear = dt.getFullYear();
-      state.viewMonth = dt.getMonth();
+    /* Modal calendario para fecha de inicio / fin */
+    function openDatePicker(target) {
+      pickerTarget = target;
+      const currentIso = target === "start" ? state.startDate : state.endDate;
+      const dt = new Date(toUtcMs(currentIso));
+      pickerYear = dt.getUTCFullYear();
+      pickerMonth = dt.getUTCMonth();
+      document.getElementById("pickerTitle").textContent =
+        target === "start" ? "Fecha de inicio" : "Fecha de fin";
+      renderPickerGrid();
+      const modal = document.getElementById("pickerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
     }
 
-    function shiftMonth(delta) {
-      const dt = new Date(state.viewYear, state.viewMonth + delta, 15);
-      state.viewYear = dt.getFullYear();
-      state.viewMonth = dt.getMonth();
-      saveState();
-      renderCalendar();
+    function closeDatePicker(event) {
+      if (event && event.target !== event.currentTarget) return;
+      pickerTarget = null;
+      const modal = document.getElementById("pickerModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
     }
 
-    function renderCalendar() {
-      const quota = getDayQuota(state.days);
-      const maxPlanDay = Math.min(state.days, Math.ceil(TOTAL_AYAHS / quota));
-      const activeDay = getActiveDayNumber();
+    function shiftPickerMonth(delta) {
+      const dt = new Date(Date.UTC(pickerYear, pickerMonth + delta, 15));
+      pickerYear = dt.getUTCFullYear();
+      pickerMonth = dt.getUTCMonth();
+      renderPickerGrid();
+    }
 
-      const monthDate = new Date(state.viewYear, state.viewMonth, 15);
-      document.getElementById("calendarTitle").textContent = fmtMonth.format(monthDate);
+    function pickTodayInModal() {
+      applyPickedDate(todayKey());
+    }
 
-      const firstDay = new Date(state.viewYear, state.viewMonth, 1);
-      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
-      const startWeekday = (firstDay.getDay() + 6) % 7; // 0=Lun .. 6=Dom
-
-      const startDt = parseLocalDate(state.startDate);
-      const cells = [];
-
-      for (let i = 0; i < startWeekday; i++) {
-        cells.push(`<div class="h-10 rounded-xl bg-emerald-950/20"></div>`);
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const curDt = new Date(state.viewYear, state.viewMonth, day, 12, 0, 0);
-        const dayIndex = Math.round((curDt.getTime() - startDt.getTime()) / 86400000) + 1;
-        const inPlan = dayIndex >= 1 && dayIndex <= maxPlanDay;
-
-        if (!inPlan) {
-          cells.push(`<div class="h-10 rounded-xl flex items-center justify-center text-xs text-emerald-200/25">${day}</div>`);
-          continue;
+    function applyPickedDate(iso) {
+      if (!isValidIso(iso)) return;
+      if (pickerTarget === "start") {
+        state.startDate = iso;
+        if (toUtcMs(state.endDate) < toUtcMs(iso)) {
+          state.endDate = addDaysIso(iso, Math.max(0, state.days - 1));
         }
-
-        const isSelected = dayIndex === state.selectedDay;
-        const isActive = dayIndex === activeDay;
-        const dayStart = getDayStartOffset(dayIndex, state.days);
-        const dayEnd = Math.min(TOTAL_AYAHS, dayStart + quota);
-        const isCompleted = state.cursor >= dayEnd;
-
-        let cls = "bg-emerald-950/70 text-emerald-100 border border-emerald-800/70 hover:border-amber-400/50";
-        if (isCompleted) cls = "bg-emerald-700/45 text-emerald-100 border border-emerald-500/40";
-        if (isActive) cls += " ring-2 ring-emerald-400";
-        if (isSelected) cls = "bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-bold border border-amber-200";
-
-        cells.push(`
-          <button type="button" onclick="selectDay(${dayIndex})" title="Día ${dayIndex}"
-            class="h-10 rounded-xl flex flex-col items-center justify-center text-xs transition ${cls}">
-            <span>${day}</span>
-            <span class="text-[9px] leading-none opacity-80">D${dayIndex}</span>
-          </button>
-        `);
+      } else if (pickerTarget === "end") {
+        if (toUtcMs(iso) < toUtcMs(state.startDate)) {
+          state.startDate = iso;
+        }
+        state.endDate = iso;
       }
+      state.days = diffDaysInclusive(state.startDate, state.endDate);
+      state.isCustomDays = !PRESETS.includes(state.days);
+      state.doneSlots = [];
+      state.selectedDay = getActiveDayNumber();
+      openPreviewKey = null;
+      saveState();
+      closeDatePicker();
+      render();
+    }
 
-      document.getElementById("calendarGrid").innerHTML = cells.join("");
+    function renderPickerGrid() {
+      const monthDate = new Date(Date.UTC(pickerYear, pickerMonth, 15));
+      document.getElementById("pickerMonthLabel").textContent = fmtMonth.format(monthDate);
+
+      const firstDay = new Date(Date.UTC(pickerYear, pickerMonth, 1));
+      const daysInMonth = new Date(Date.UTC(pickerYear, pickerMonth + 1, 0)).getUTCDate();
+      const startWeekday = (firstDay.getUTCDay() + 6) % 7;
+      const activeIso = pickerTarget === "start" ? state.startDate : state.endDate;
+      const todayIso = todayKey();
+
+      const cells = [];
+      for (let i = 0; i < startWeekday; i++) {
+        cells.push(`<div class="h-9 rounded-lg"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = fromUtcMs(Date.UTC(pickerYear, pickerMonth, d));
+        const isSelected = iso === activeIso;
+        const isToday = iso === todayIso;
+        let cls = "bg-emerald-950/70 text-emerald-100 border border-emerald-800/70 hover:border-amber-400/60";
+        if (isToday) cls += " ring-1 ring-emerald-400";
+        if (isSelected) cls = "bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-bold border border-amber-200";
+        cells.push(`<button type="button" onclick="applyPickedDate('${iso}')" class="h-9 rounded-lg text-xs transition ${cls}">${d}</button>`);
+      }
+      document.getElementById("pickerGrid").innerHTML = cells.join("");
     }
 
     function onDaysPresetChange() {
@@ -405,12 +471,11 @@
         state.isCustomDays = true;
       } else {
         state.isCustomDays = false;
-        state.days = Math.max(1, Number(val) || 365);
+        state.days = Math.max(1, Math.min(3650, Number(val) || 365));
         state.endDate = addDaysIso(state.startDate, state.days - 1);
       }
       state.doneSlots = [];
       state.selectedDay = getActiveDayNumber();
-      syncViewMonthToSelectedDay();
       openPreviewKey = null;
       saveState();
       render();
@@ -418,40 +483,47 @@
 
     function onCustomDaysChange() {
       const raw = Number(document.getElementById("customDays").value);
+      const days = Math.max(1, Math.min(3650, Math.round(raw || 1)));
       state.isCustomDays = true;
-      state.days = Math.max(1, Math.min(3650, Math.round(raw || 1)));
-      state.endDate = addDaysIso(state.startDate, state.days - 1);
+      state.days = days;
+      state.endDate = addDaysIso(state.startDate, days - 1);
       state.doneSlots = [];
       state.selectedDay = getActiveDayNumber();
-      syncViewMonthToSelectedDay();
       openPreviewKey = null;
       saveState();
       render();
     }
 
-    function onDateRangeChange(changed) {
-      const startVal = document.getElementById("startDate").value || todayKey();
-      const endVal = document.getElementById("endDate").value || startVal;
-      if (changed === "start") {
-        state.startDate = startVal;
-        if (parseLocalDate(endVal) < parseLocalDate(startVal)) state.endDate = startVal;
-      } else {
-        state.endDate = endVal;
-        if (parseLocalDate(state.endDate) < parseLocalDate(state.startDate)) state.startDate = state.endDate;
+    function buildDayOptions() {
+      const select = document.getElementById("daySelect");
+      const quota = getDayQuota(state.days);
+      const maxPlan = getMaxPlanDays(state.days);
+      const activeDay = getActiveDayNumber();
+      const opts = [];
+
+      for (let d = 1; d <= maxPlan; d++) {
+        const start = getDayStartOffset(d, state.days);
+        const end = Math.min(TOTAL_AYAHS, start + quota);
+        const iso = addDaysIso(state.startDate, d - 1);
+        const tag = d === activeDay ? " · Hoy" : d < activeDay ? " · Pasado" : "";
+        opts.push(`<option value="${d}">Día ${d}/${maxPlan} (${fmtShort.format(new Date(toUtcMs(iso)))}${tag}) · ${posToRef(start)} → ${posToRef(end - 1)}</option>`);
       }
-      state.days = diffDaysInclusive(state.startDate, state.endDate);
-      state.isCustomDays = !PRESETS.includes(state.days);
-      state.doneSlots = [];
-      state.selectedDay = getActiveDayNumber();
-      syncViewMonthToSelectedDay();
+      select.innerHTML = opts.join("");
+      state.selectedDay = Math.max(1, Math.min(maxPlan, state.selectedDay || 1));
+      select.value = String(state.selectedDay);
+    }
+
+    function selectDay(val) {
+      const maxPlan = getMaxPlanDays(state.days);
+      state.selectedDay = Math.max(1, Math.min(maxPlan, Number(val) || 1));
       openPreviewKey = null;
       saveState();
       render();
     }
 
-    function selectDay(dayIndex) {
-      state.selectedDay = Math.max(1, Math.min(state.days, Number(dayIndex) || 1));
-      syncViewMonthToSelectedDay();
+    function stepDay(delta) {
+      const maxPlan = getMaxPlanDays(state.days);
+      state.selectedDay = Math.max(1, Math.min(maxPlan, state.selectedDay + delta));
       openPreviewKey = null;
       saveState();
       render();
@@ -459,7 +531,6 @@
 
     function jumpToActiveDay() {
       state.selectedDay = getActiveDayNumber();
-      syncViewMonthToSelectedDay();
       openPreviewKey = null;
       saveState();
       render();
@@ -543,14 +614,13 @@
       state.doneSlots.push(slotIndex);
       state.cursor = Math.max(state.cursor, Math.min(TOTAL_AYAHS, endPos));
       state.selectedDay = getActiveDayNumber();
-      syncViewMonthToSelectedDay();
       openPreviewKey = null;
       saveState();
       render();
     }
 
     function resetPlan() {
-      if (!confirm("¿Reiniciar jhatmaAPP desde 1. Al-Fatihah 1?")) return;
+      if (!confirm("¿Reiniciar JatmaAPP desde 1. Al-Fatihah 1?")) return;
       state = defaultState();
       openPreviewKey = null;
       saveState();
@@ -558,38 +628,40 @@
     }
 
     function render() {
-      if (state.dayKey !== todayKey()) {
-        state.dayKey = todayKey();
+      const today = todayKey();
+      if (state.dayKey !== today) {
+        state.dayKey = today;
         state.doneSlots = [];
         saveState();
       }
 
-      const presetSelect = document.getElementById("daysPreset");
-      const customInput = document.getElementById("customDays");
       const isCustom = state.isCustomDays || !PRESETS.includes(state.days);
-      presetSelect.value = isCustom ? "custom" : String(state.days);
+      document.getElementById("daysPreset").value = isCustom ? "custom" : String(state.days);
+      const customInput = document.getElementById("customDays");
       customInput.value = String(state.days);
       customInput.disabled = !isCustom;
 
-      document.getElementById("startDate").value = state.startDate;
-      document.getElementById("endDate").value = state.endDate;
       document.getElementById("slots").value = state.slots;
       document.getElementById("edition").value = state.edition;
 
+      document.getElementById("startDateLabel").textContent = fmtShort.format(new Date(toUtcMs(state.startDate)));
+      document.getElementById("endDateLabel").textContent = fmtShort.format(new Date(toUtcMs(state.endDate)));
+
       const quota = getDayQuota(state.days);
+      const maxPlan = getMaxPlanDays(state.days);
+      const extraNote = state.days > maxPlan ? ` (máx. ${maxPlan} días con aleyas)` : "";
       document.getElementById("dateCalcInfo").textContent =
-        `Duración: ${state.days} días · ~${quota} aleyas/día`;
+        `Duración: ${state.days} días · ~${quota} aleyas/día${extraNote}`;
 
       const remaining = Math.max(0, TOTAL_AYAHS - state.cursor);
       const pctNum = (state.cursor / TOTAL_AYAHS) * 100;
-      const pctText = pctNum.toFixed(1);
       const activeDay = getActiveDayNumber();
       document.getElementById("summary").textContent =
-        `${state.cursor}/${TOTAL_AYAHS} aleyas · Día actual: ${activeDay}/${state.days}`;
-      document.getElementById("progressPct").textContent = `${pctText}%`;
+        `${state.cursor}/${TOTAL_AYAHS} aleyas · Día actual: ${activeDay}/${maxPlan}`;
+      document.getElementById("progressPct").textContent = `${pctNum.toFixed(1)}%`;
       document.getElementById("progressBar").style.width = `${pctNum}%`;
 
-      renderCalendar();
+      buildDayOptions();
 
       const list = document.getElementById("planList");
       if (remaining === 0) {
@@ -604,10 +676,10 @@
       const dayEnd = Math.min(TOTAL_AYAHS, dayStart + quota);
       const isCurrentDay = state.selectedDay === activeDay;
       const labels = SLOT_LABELS[state.slots] || SLOT_LABELS[5];
-      const selectedDateLabel = fmtLong.format(parseLocalDate(addDaysIso(state.startDate, state.selectedDay - 1)));
+      const selectedIso = addDaysIso(state.startDate, state.selectedDay - 1);
 
       document.getElementById("dayMeta").textContent =
-        `Día ${state.selectedDay} · ${selectedDateLabel} · ${posToRef(dayStart)} → ${posToRef(dayEnd - 1)}`;
+        `Día ${state.selectedDay} · ${fmtLong.format(new Date(toUtcMs(selectedIso)))} · ${posToRef(dayStart)} → ${posToRef(dayEnd - 1)}`;
 
       const baseBlocks = splitQuotaIntoBlocks(dayStart, dayEnd, state.slots);
       let activePreviewTarget = null;
@@ -680,4 +752,3 @@
   </script>
 </body>
 </html>
-

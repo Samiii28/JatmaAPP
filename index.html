@@ -1,22 +1,26 @@
 <!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
-  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#020617">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Planificador Jhatm</title>
+  <title>jhatmaAPP · Planificador Jhatm</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#020617">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
   <main class="max-w-xl mx-auto px-4 py-6 space-y-5">
-    <header class="flex items-center justify-between">
+    <header class="flex items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold">Planificador Jhatm</h1>
+        <h1 class="text-xl font-bold">jhatmaAPP</h1>
         <p id="summary" class="text-xs text-slate-400"></p>
       </div>
-      <button type="button" onclick="resetPlan()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+      <button type="button" onclick="resetPlan()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800">
         Reiniciar
       </button>
     </header>
@@ -32,10 +36,13 @@
         </select>
       </div>
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Tramos al día</label>
+        <label class="block text-xs text-slate-400 mb-1">Bloques al día</label>
         <select id="slots" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
-          <option value="5" selected>5 oraciones</option>
-          <option value="1">1 bloque al día</option>
+          <option value="1">1 bloque</option>
+          <option value="2">2 bloques</option>
+          <option value="3">3 bloques</option>
+          <option value="4">4 bloques</option>
+          <option value="5" selected>5 bloques (5 oraciones)</option>
         </select>
       </div>
     </section>
@@ -50,7 +57,7 @@
       [6,"Al-An'am",165],[7,"Al-A'raf",206],[8,"Al-Anfal",75],[9,"At-Tawbah",129],[10,"Yunus",109],
       [11,"Hud",123],[12,"Yusuf",111],[13,"Ar-Ra'd",43],[14,"Ibrahim",52],[15,"Al-Hijr",99],
       [16,"An-Nahl",128],[17,"Al-Isra",111],[18,"Al-Kahf",110],[19,"Maryam",98],[20,"Ta-Ha",135],
-      [21,"Al-Anbya",112],[22,"Al-Bukhari/Hajj",78],[23,"Al-Mu'minun",118],[24,"An-Nur",64],[25,"Al-Furqan",77],
+      [21,"Al-Anbya",112],[22,"Al-Hajj",78],[23,"Al-Mu'minun",118],[24,"An-Nur",64],[25,"Al-Furqan",77],
       [26,"Ash-Shu'ara",227],[27,"An-Naml",93],[28,"Al-Qasas",88],[29,"Al-'Ankabut",69],[30,"Ar-Rum",60],
       [31,"Luqman",34],[32,"As-Sajdah",30],[33,"Al-Ahzab",73],[34,"Saba",54],[35,"Fatir",45],
       [36,"Ya-Sin",83],[37,"As-Saffat",182],[38,"Sad",88],[39,"Az-Zumar",75],[40,"Ghafir",85],
@@ -70,24 +77,50 @@
       [106,"Quraysh",4],[107,"Al-Ma'un",7],[108,"Al-Kawthar",3],[109,"Al-Kafirun",6],[110,"An-Nasr",3],
       [111,"Al-Masad",5],[112,"Al-Ikhlas",4],[113,"Al-Falaq",5],[114,"An-Nas",6]
     ];
-    SURAHS[21][1] = "Al-Hajj";
 
     const TOTAL_AYAHS = SURAHS.reduce((s, x) => s + x[2], 0); // 6236
-    const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
-    const KEY = "jhatm_ayah_planner_v1";
+    const SLOT_LABELS = {
+      1: ["Bloque único"],
+      2: ["Bloque 1 · Mañana", "Bloque 2 · Tarde/Noche"],
+      3: ["Fajr", "Dhuhr - Asr", "Maghrib - Isha"],
+      4: ["Bloque 1", "Bloque 2", "Bloque 3", "Bloque 4"],
+      5: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
+    };
+    const KEY = "jhatma_app_planner_v2";
+
+    function todayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function defaultState() {
+      return { days: 365, slots: 5, cursor: 0, dayKey: todayKey(), doneSlots: [] };
+    }
 
     let state = loadState();
-    function defaultState() {
-      return { days: 365, slots: 5, cursor: 0, doneToday: [] };
-    }
     function loadState() {
-      try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
-      catch { return defaultState(); }
+      try {
+        const parsed = { ...defaultState(), ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+        if (parsed.dayKey !== todayKey()) {
+          parsed.dayKey = todayKey();
+          parsed.doneSlots = [];
+        }
+        return parsed;
+      } catch {
+        return defaultState();
+      }
     }
-    function saveState() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
 
     function posToRef(globalIndex) {
-      let idx = Math.min(globalIndex, TOTAL_AYAHS - 1);
+      const idxClamped = Math.max(0, Math.min(globalIndex, TOTAL_AYAHS - 1));
+      let idx = idxClamped;
       for (const [num, name, count] of SURAHS) {
         if (idx < count) return `${num}. ${name} ${idx + 1}`;
         idx -= count;
@@ -95,37 +128,65 @@
       return "Completado";
     }
 
+    function buildDayRanges(slotsCount, daysCount, cursor) {
+      const remaining = Math.max(0, TOTAL_AYAHS - cursor);
+      if (remaining === 0) return [];
+      const perDay = Math.max(1, Math.ceil(TOTAL_AYAHS / Math.max(1, daysCount)));
+      const dayQuota = Math.min(remaining, perDay);
+      const baseChunk = Math.floor(dayQuota / slotsCount);
+      const extra = dayQuota % slotsCount;
+
+      const ranges = [];
+      let running = cursor;
+      for (let i = 0; i < slotsCount; i++) {
+        const size = baseChunk + (i < extra ? 1 : 0);
+        if (size <= 0) break;
+        const start = running;
+        const end = Math.min(TOTAL_AYAHS, start + size);
+        ranges.push({ index: i, start, end, count: end - start });
+        running = end;
+      }
+      return ranges;
+    }
+
     function updateSettings() {
-      state.days = Number(document.getElementById("days").value);
-      state.slots = Number(document.getElementById("slots").value);
-      state.doneToday = [];
+      state.days = Number(document.getElementById("days").value) || 365;
+      state.slots = Number(document.getElementById("slots").value) || 5;
+      state.doneSlots = [];
       saveState();
       render();
     }
 
-    function completeSlot(slotIdx, count) {
-      if (state.doneToday.includes(slotIdx)) return;
-      state.doneToday.push(slotIdx);
-      state.cursor = Math.min(TOTAL_AYAHS, state.cursor + count);
+    function completeSlot(slotIndex, endPos) {
+      if (state.doneSlots.includes(slotIndex)) return;
+      state.doneSlots.push(slotIndex);
+      state.cursor = Math.max(state.cursor, Math.min(TOTAL_AYAHS, endPos));
       saveState();
       render();
     }
 
     function resetPlan() {
-      if (!confirm("¿Reiniciar el Jhatm desde 1. Al-Fatihah 1?")) return;
+      if (!confirm("¿Reiniciar jhatmaAPP desde 1. Al-Fatihah 1?")) return;
       state = defaultState();
       saveState();
       render();
     }
 
     function render() {
+      if (state.dayKey !== todayKey()) {
+        state.dayKey = todayKey();
+        state.doneSlots = [];
+        saveState();
+      }
+
       document.getElementById("days").value = state.days;
       document.getElementById("slots").value = state.slots;
 
       const remaining = Math.max(0, TOTAL_AYAHS - state.cursor);
       const pct = ((state.cursor / TOTAL_AYAHS) * 100).toFixed(1);
+      const nextRef = remaining > 0 ? posToRef(state.cursor) : "Completado";
       document.getElementById("summary").textContent =
-        `${state.cursor}/${TOTAL_AYAHS} aleyas (${pct}%) · Quedan ${remaining}`;
+        `${state.cursor}/${TOTAL_AYAHS} (${pct}%) · Siguiente: ${nextRef}`;
 
       const list = document.getElementById("planList");
       if (remaining === 0) {
@@ -136,47 +197,63 @@
         return;
       }
 
-      const perDay = Math.max(1, Math.ceil(TOTAL_AYAHS / state.days));
-      const perSlot = Math.max(1, Math.ceil(perDay / state.slots));
-      const labels = state.slots === 5 ? PRAYERS : ["Lectura de hoy"];
+      const labels = SLOT_LABELS[state.slots] || SLOT_LABELS[5];
+      const ranges = buildDayRanges(state.slots, state.days, state.cursor);
 
-      let running = state.cursor;
-      list.innerHTML = labels.map((label, i) => {
-        const done = state.doneToday.includes(i);
-        const start = running;
-        const end = Math.min(TOTAL_AYAHS, start + perSlot);
-        running = end;
+      // Si ya marcaste bloques hoy, mostramos el siguiente tramo pendiente como inicio real
+      let activeCursor = state.cursor;
+      const pendingRanges = ranges.filter(r => !state.doneSlots.includes(r.index));
+      const cards = [];
 
-        const rangeText = start < TOTAL_AYAHS
-          ? `${posToRef(start)} → ${posToRef(end - 1)} (${end - start} aleyas)`
-          : "Listo por hoy";
-
-        return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs uppercase tracking-wide text-emerald-400 font-semibold">${label}</div>
-            <div class="text-sm font-medium mt-0.5">${rangeText}</div>
+      // Bloques ya completados hoy (conservan etiqueta)
+      for (const r of ranges) {
+        if (!state.doneSlots.includes(r.index)) continue;
+        cards.push(`
+          <div class="bg-emerald-950/30 border border-emerald-800/60 rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs uppercase tracking-wide text-emerald-400 font-semibold">${labels[r.index] || `Bloque ${r.index + 1}`}</div>
+              <div class="text-sm font-medium mt-0.5 text-emerald-200/90">${posToRef(r.start)} → ${posToRef(r.end - 1)} (${r.count} aleyas)</div>
+            </div>
+            <span class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 shrink-0">Hecho ✓</span>
           </div>
-          <button type="button" onclick="completeSlot(${i}, ${end - start})" ${done || start >= TOTAL_AYAHS ? "disabled" : ""}
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 ${
-              done
-                ? "bg-emerald-600/20 text-emerald-300 border border-emerald-600/40"
-                : "bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40"
-            }">
-            ${done ? "Hecho ✓" : "Marcar"}
-          </button>
-        </div>`;
-      }).join("");
+        `);
+      }
+
+      // Bloques pendientes recalculados exactamente desde activeCursor
+      for (let i = 0; i < pendingRanges.length; i++) {
+        const r = pendingRanges[i];
+        const start = activeCursor;
+        const end = Math.min(TOTAL_AYAHS, start + r.count);
+        activeCursor = end;
+        const isNext = i === 0;
+
+        cards.push(`
+          <div class="bg-slate-900 border ${isNext ? "border-emerald-500/60" : "border-slate-800"} rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs uppercase tracking-wide ${isNext ? "text-emerald-400" : "text-slate-400"} font-semibold">
+                ${labels[r.index] || `Bloque ${r.index + 1}`}${isNext ? " · Empieza aquí" : ""}
+              </div>
+              <div class="text-sm font-medium mt-0.5">${posToRef(start)} → ${posToRef(end - 1)} (${end - start} aleyas)</div>
+            </div>
+            <button type="button" onclick="completeSlot(${r.index}, ${end})"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white">
+              Marcar
+            </button>
+          </div>
+        `);
+      }
+
+      list.innerHTML = cards.join("");
     }
 
     render();
   </script>
   <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-</script>
-
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Planificador Jhatm",
-  "short_name": "Jhatm",
+  "name": "jhatmaAPP",
+  "short_name": "jhatmaAPP",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

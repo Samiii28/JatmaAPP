@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jhatma-planner-v3';
+const CACHE_NAME = 'jhatma-planner-v5';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

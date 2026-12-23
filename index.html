@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
@@ -25,24 +26,31 @@
       </button>
     </header>
 
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 gap-3">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-3 gap-2.5">
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Días del Jhatm</label>
-        <select id="days" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
-          <option value="365">365 días (todo el año)</option>
-          <option value="180">180 días (6 meses)</option>
-          <option value="90">90 días (3 meses)</option>
+        <label class="block text-xs text-slate-400 mb-1">Días</label>
+        <select id="days" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
+          <option value="365">365 días</option>
+          <option value="180">180 días</option>
+          <option value="90">90 días</option>
           <option value="30">30 días</option>
         </select>
       </div>
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Bloques al día</label>
-        <select id="slots" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+        <label class="block text-xs text-slate-400 mb-1">Bloques</label>
+        <select id="slots" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
           <option value="1">1 bloque</option>
           <option value="2">2 bloques</option>
           <option value="3">3 bloques</option>
           <option value="4">4 bloques</option>
-          <option value="5" selected>5 bloques (5 oraciones)</option>
+          <option value="5" selected>5 bloques</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Texto</label>
+        <select id="edition" onchange="updateEdition()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
+          <option value="quran-uthmani" selected>Árabe</option>
+          <option value="es.asad">Español</option>
         </select>
       </div>
     </section>
@@ -86,7 +94,12 @@
       4: ["Bloque 1", "Bloque 2", "Bloque 3", "Bloque 4"],
       5: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
     };
-    const KEY = "jhatma_app_planner_v2";
+    const KEY = "jhatma_app_planner_v3";
+    const QURAN_CACHE_KEY = "jhatma_quran_cache_v1";
+
+    let openPreviewKey = null;
+    let previewLimit = 3;
+    let quranCache = loadQuranCache();
 
     function todayKey() {
       const now = new Date();
@@ -97,7 +110,7 @@
     }
 
     function defaultState() {
-      return { days: 365, slots: 5, cursor: 0, dayKey: todayKey(), doneSlots: [] };
+      return { days: 365, slots: 5, edition: "quran-uthmani", cursor: 0, dayKey: todayKey(), doneSlots: [] };
     }
 
     let state = loadState();
@@ -118,14 +131,29 @@
       localStorage.setItem(KEY, JSON.stringify(state));
     }
 
-    function posToRef(globalIndex) {
+    function loadQuranCache() {
+      try { return JSON.parse(localStorage.getItem(QURAN_CACHE_KEY) || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveQuranCache() {
+      try { localStorage.setItem(QURAN_CACHE_KEY, JSON.stringify(quranCache)); }
+      catch { /* si se llena localStorage, ignorar */ }
+    }
+
+    function posToSurahAyah(globalIndex) {
       const idxClamped = Math.max(0, Math.min(globalIndex, TOTAL_AYAHS - 1));
       let idx = idxClamped;
       for (const [num, name, count] of SURAHS) {
-        if (idx < count) return `${num}. ${name} ${idx + 1}`;
+        if (idx < count) return { surah: num, name, ayah: idx + 1 };
         idx -= count;
       }
-      return "Completado";
+      return { surah: 114, name: "An-Nas", ayah: 6 };
+    }
+
+    function posToRef(globalIndex) {
+      const p = posToSurahAyah(globalIndex);
+      return `${p.surah}. ${p.name} ${p.ayah}`;
     }
 
     function buildDayRanges(slotsCount, daysCount, cursor) {
@@ -149,10 +177,86 @@
       return ranges;
     }
 
+    async function fetchSurahEdition(surahNum, edition) {
+      const cacheKey = `${edition}:${surahNum}`;
+      if (quranCache[cacheKey]) return quranCache[cacheKey];
+
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/${edition}`);
+      if (!res.ok) throw new Error("No se pudo cargar el texto");
+      const data = await res.json();
+      const ayahs = (data.data && data.data.ayahs) ? data.data.ayahs.map(a => ({ n: a.numberInSurah, t: a.text })) : [];
+      quranCache[cacheKey] = ayahs;
+      saveQuranCache();
+      return ayahs;
+    }
+
+    async function loadPreviewAyahs(startGlobal, endGlobal, limit) {
+      const box = document.getElementById("previewBox");
+      if (!box) return;
+      box.innerHTML = `<div class="text-xs text-slate-400">Cargando inicio del tramo...</div>`;
+
+      const countToShow = Math.min(limit, Math.max(1, endGlobal - startGlobal));
+      const items = [];
+
+      try {
+        for (let i = 0; i < countToShow; i++) {
+          const p = posToSurahAyah(startGlobal + i);
+          const ayahs = await fetchSurahEdition(p.surah, state.edition);
+          const found = ayahs.find(a => a.n === p.ayah);
+          items.push({ surah: p.surah, name: p.name, ayah: p.ayah, text: found ? found.t : "" });
+        }
+
+        const isArabic = state.edition === "quran-uthmani";
+        box.innerHTML = `
+          <div class="space-y-2.5">
+            ${items.map(it => `
+              <div class="border-b border-slate-800/80 pb-2 last:border-b-0 last:pb-0">
+                <div class="text-[11px] text-emerald-400 font-medium mb-1">${it.surah}. ${it.name} · Aleya ${it.ayah}</div>
+                <div class="${isArabic ? "text-right text-lg leading-loose font-serif" : "text-sm leading-relaxed text-slate-200"}" ${isArabic ? 'dir="rtl"' : ""}>${it.text}</div>
+              </div>
+            `).join("")}
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-400">Mostrando ${items.length} de ${endGlobal - startGlobal} aleyas del bloque</span>
+              <div class="flex gap-2">
+                ${(limit < endGlobal - startGlobal && limit < 12) ? `<button type="button" onclick="morePreview()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Ver más</button>` : ""}
+                <button type="button" onclick="togglePreview(null)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700">Cerrar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch {
+        box.innerHTML = `<div class="text-xs text-amber-300">Sin conexión para descargar este tramo nuevo. Si ya lo abriste antes o subes un <code class="text-slate-200">quran.json</code> local, funcionará offline.</div>`;
+      }
+    }
+
+    function togglePreview(key) {
+      if (openPreviewKey === key || key === null) {
+        openPreviewKey = null;
+        previewLimit = 3;
+        render();
+        return;
+      }
+      openPreviewKey = key;
+      previewLimit = 3;
+      render();
+    }
+
+    function morePreview() {
+      previewLimit = Math.min(12, previewLimit + 3);
+      render();
+    }
+
     function updateSettings() {
       state.days = Number(document.getElementById("days").value) || 365;
       state.slots = Number(document.getElementById("slots").value) || 5;
       state.doneSlots = [];
+      openPreviewKey = null;
+      saveState();
+      render();
+    }
+
+    function updateEdition() {
+      state.edition = document.getElementById("edition").value;
       saveState();
       render();
     }
@@ -161,6 +265,7 @@
       if (state.doneSlots.includes(slotIndex)) return;
       state.doneSlots.push(slotIndex);
       state.cursor = Math.max(state.cursor, Math.min(TOTAL_AYAHS, endPos));
+      openPreviewKey = null;
       saveState();
       render();
     }
@@ -168,6 +273,7 @@
     function resetPlan() {
       if (!confirm("¿Reiniciar jhatmaAPP desde 1. Al-Fatihah 1?")) return;
       state = defaultState();
+      openPreviewKey = null;
       saveState();
       render();
     }
@@ -181,6 +287,7 @@
 
       document.getElementById("days").value = state.days;
       document.getElementById("slots").value = state.slots;
+      document.getElementById("edition").value = state.edition;
 
       const remaining = Math.max(0, TOTAL_AYAHS - state.cursor);
       const pct = ((state.cursor / TOTAL_AYAHS) * 100).toFixed(1);
@@ -199,13 +306,12 @@
 
       const labels = SLOT_LABELS[state.slots] || SLOT_LABELS[5];
       const ranges = buildDayRanges(state.slots, state.days, state.cursor);
-
-      // Si ya marcaste bloques hoy, mostramos el siguiente tramo pendiente como inicio real
-      let activeCursor = state.cursor;
       const pendingRanges = ranges.filter(r => !state.doneSlots.includes(r.index));
+
+      let activeCursor = state.cursor;
+      let activePreviewTarget = null;
       const cards = [];
 
-      // Bloques ya completados hoy (conservan etiqueta)
       for (const r of ranges) {
         if (!state.doneSlots.includes(r.index)) continue;
         cards.push(`
@@ -219,31 +325,45 @@
         `);
       }
 
-      // Bloques pendientes recalculados exactamente desde activeCursor
       for (let i = 0; i < pendingRanges.length; i++) {
         const r = pendingRanges[i];
         const start = activeCursor;
         const end = Math.min(TOTAL_AYAHS, start + r.count);
         activeCursor = end;
         const isNext = i === 0;
+        const key = `slot_${r.index}_${start}_${end}`;
+        const isOpen = openPreviewKey === key;
+        if (isOpen) activePreviewTarget = { start, end, limit: previewLimit };
 
         cards.push(`
-          <div class="bg-slate-900 border ${isNext ? "border-emerald-500/60" : "border-slate-800"} rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-xs uppercase tracking-wide ${isNext ? "text-emerald-400" : "text-slate-400"} font-semibold">
-                ${labels[r.index] || `Bloque ${r.index + 1}`}${isNext ? " · Empieza aquí" : ""}
+          <div class="bg-slate-900 border ${isNext ? "border-emerald-500/60" : "border-slate-800"} rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs uppercase tracking-wide ${isNext ? "text-emerald-400" : "text-slate-400"} font-semibold">
+                  ${labels[r.index] || `Bloque ${r.index + 1}`}${isNext ? " · Empieza aquí" : ""}
+                </div>
+                <div class="text-sm font-medium mt-0.5">${posToRef(start)} → ${posToRef(end - 1)} (${end - start} aleyas)</div>
               </div>
-              <div class="text-sm font-medium mt-0.5">${posToRef(start)} → ${posToRef(end - 1)} (${end - start} aleyas)</div>
+              <div class="flex gap-2 shrink-0">
+                <button type="button" onclick="togglePreview('${key}')"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700">
+                  ${isOpen ? "Ocultar" : "Ver inicio"}
+                </button>
+                <button type="button" onclick="completeSlot(${r.index}, ${end})"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+                  Marcar
+                </button>
+              </div>
             </div>
-            <button type="button" onclick="completeSlot(${r.index}, ${end})"
-              class="px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white">
-              Marcar
-            </button>
+            ${isOpen ? `<div id="previewBox" class="bg-slate-950/90 border border-slate-800 rounded-xl p-3"></div>` : ""}
           </div>
         `);
       }
 
       list.innerHTML = cards.join("");
+      if (activePreviewTarget) {
+        loadPreviewAyahs(activePreviewTarget.start, activePreviewTarget.end, activePreviewTarget.limit);
+      }
     }
 
     render();

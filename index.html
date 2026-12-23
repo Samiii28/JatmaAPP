@@ -25,39 +25,62 @@
       </button>
     </header>
 
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-3 gap-2.5">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Días</label>
-        <select id="days" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
-          <option value="365">365 días</option>
-          <option value="180">180 días</option>
-          <option value="90">90 días</option>
-          <option value="30">30 días</option>
-        </select>
+    <!-- Modo de duración: presets, manual o por fechas -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Duración</label>
+          <select id="daysPreset" onchange="onDaysPresetChange()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
+            <option value="365">365 días</option>
+            <option value="180">180 días</option>
+            <option value="90">90 días</option>
+            <option value="30">30 días</option>
+            <option value="custom">A mano</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Días (manual)</label>
+          <input id="customDays" type="number" min="1" max="3650" onchange="onCustomDaysChange()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm disabled:opacity-50" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Bloques</label>
+          <select id="slots" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
+            <option value="1">1 bloque</option>
+            <option value="2">2 bloques</option>
+            <option value="3">3 bloques</option>
+            <option value="4">4 bloques</option>
+            <option value="5" selected>5 bloques</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Bloques</label>
-        <select id="slots" onchange="updateSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
-          <option value="1">1 bloque</option>
-          <option value="2">2 bloques</option>
-          <option value="3">3 bloques</option>
-          <option value="4">4 bloques</option>
-          <option value="5" selected>5 bloques</option>
-        </select>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
+        <div>
+          <label for="startDate" class="block text-xs text-slate-400 mb-1">Fecha de inicio</label>
+          <input id="startDate" type="date" onchange="onDateRangeChange('start')"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="endDate" class="block text-xs text-slate-400 mb-1">Fecha de fin</label>
+          <input id="endDate" type="date" onchange="onDateRangeChange('end')"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Texto</label>
-        <select id="edition" onchange="updateEdition()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm">
-          <option value="quran-uthmani" selected>Árabe</option>
-          <option value="es.asad">Español</option>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="dateCalcInfo" class="text-emerald-400 font-medium"></span>
+        <select id="edition" onchange="updateEdition()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+          <option value="quran-uthmani" selected>Texto: Árabe</option>
+          <option value="es.asad">Texto: Español</option>
         </select>
       </div>
     </section>
 
-    <!-- Selector de día del plan -->
+    <!-- Selector inteligente de día con día de la semana y fecha -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <label for="daySelect" class="text-xs text-slate-400 font-medium">Seleccionar día del Jhatm</label>
+        <label for="daySelect" class="text-xs text-slate-400 font-medium">Calendario del Jhatm</label>
         <div class="flex items-center gap-1.5">
           <button type="button" onclick="stepDay(-1)" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs hover:bg-slate-800">◀</button>
           <button type="button" onclick="jumpToActiveDay()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium">Día actual</button>
@@ -107,29 +130,60 @@
       4: ["Bloque 1", "Bloque 2", "Bloque 3", "Bloque 4"],
       5: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
     };
-    const KEY = "jhatma_app_planner_v4";
+    const KEY = "jhatma_app_planner_v5";
     const QURAN_CACHE_KEY = "jhatma_quran_cache_v1";
+    const PRESETS = [365, 180, 90, 30];
+
+    const fmtShort = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
+    const fmtLong = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
     let openPreviewKey = null;
     let previewLimit = 3;
     let quranCache = loadQuranCache();
 
-    function todayKey() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = (isoStr || "").split("-").map(Number);
+      if (!y || !m || !d) return new Date();
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function toIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
     }
 
+    function addDaysIso(isoStr, deltaDays) {
+      const dt = parseLocalDate(isoStr);
+      dt.setDate(dt.getDate() + deltaDays);
+      return toIsoDate(dt);
+    }
+
+    function diffDaysInclusive(startIso, endIso) {
+      const a = parseLocalDate(startIso);
+      const b = parseLocalDate(endIso);
+      const msPerDay = 86400000;
+      const diff = Math.round((b.getTime() - a.getTime()) / msPerDay);
+      return Math.max(1, diff + 1);
+    }
+
+    function todayKey() {
+      return toIsoDate(new Date());
+    }
+
     function defaultState() {
+      const start = todayKey();
       return {
         days: 365,
+        isCustomDays: false,
+        startDate: start,
+        endDate: addDaysIso(start, 364),
         slots: 5,
         edition: "quran-uthmani",
         cursor: 0,
         selectedDay: 1,
-        dayKey: todayKey(),
+        dayKey: start,
         doneSlots: []
       };
     }
@@ -218,12 +272,68 @@
         const start = getDayStartOffset(d, state.days);
         if (start >= TOTAL_AYAHS) break;
         const end = Math.min(TOTAL_AYAHS, start + quota);
-        const tag = d === activeDay ? " (actual)" : d < activeDay ? " (pasado)" : "";
-        opts.push(`<option value="${d}">Día ${d}/${state.days}${tag} · ${posToRef(start)} → ${posToRef(end - 1)}</option>`);
+        const dayIso = addDaysIso(state.startDate, d - 1);
+        const weekdayDate = fmtShort.format(parseLocalDate(dayIso));
+        const tag = d === activeDay ? " · Hoy" : d < activeDay ? " · Pasado" : "";
+        opts.push(`<option value="${d}">Día ${d}/${state.days} (${weekdayDate}${tag}) · ${posToRef(start)} → ${posToRef(end - 1)}</option>`);
       }
       select.innerHTML = opts.join("");
       state.selectedDay = Math.min(state.selectedDay || 1, Math.max(1, opts.length));
       select.value = String(state.selectedDay);
+    }
+
+    function onDaysPresetChange() {
+      const val = document.getElementById("daysPreset").value;
+      if (val === "custom") {
+        state.isCustomDays = true;
+      } else {
+        state.isCustomDays = false;
+        state.days = Math.max(1, Number(val) || 365);
+        state.endDate = addDaysIso(state.startDate, state.days - 1);
+      }
+      state.doneSlots = [];
+      state.selectedDay = getActiveDayNumber();
+      openPreviewKey = null;
+      saveState();
+      render();
+    }
+
+    function onCustomDaysChange() {
+      const raw = Number(document.getElementById("customDays").value);
+      const days = Math.max(1, Math.min(3650, Math.round(raw || 1)));
+      state.isCustomDays = true;
+      state.days = days;
+      state.endDate = addDaysIso(state.startDate, days - 1);
+      state.doneSlots = [];
+      state.selectedDay = getActiveDayNumber();
+      openPreviewKey = null;
+      saveState();
+      render();
+    }
+
+    function onDateRangeChange(changed) {
+      const startVal = document.getElementById("startDate").value || todayKey();
+      const endVal = document.getElementById("endDate").value || startVal;
+
+      if (changed === "start") {
+        state.startDate = startVal;
+        if (parseLocalDate(endVal) < parseLocalDate(startVal)) {
+          state.endDate = startVal;
+        }
+      } else {
+        state.endDate = endVal;
+        if (parseLocalDate(state.endDate) < parseLocalDate(state.startDate)) {
+          state.startDate = state.endDate;
+        }
+      }
+
+      state.days = diffDaysInclusive(state.startDate, state.endDate);
+      state.isCustomDays = !PRESETS.includes(state.days);
+      state.doneSlots = [];
+      state.selectedDay = getActiveDayNumber();
+      openPreviewKey = null;
+      saveState();
+      render();
     }
 
     function selectDay(val) {
@@ -308,10 +418,8 @@
     }
 
     function updateSettings() {
-      state.days = Number(document.getElementById("days").value) || 365;
       state.slots = Number(document.getElementById("slots").value) || 5;
       state.doneSlots = [];
-      state.selectedDay = getActiveDayNumber();
       openPreviewKey = null;
       saveState();
       render();
@@ -348,9 +456,22 @@
         saveState();
       }
 
-      document.getElementById("days").value = state.days;
+      const presetSelect = document.getElementById("daysPreset");
+      const customInput = document.getElementById("customDays");
+      const isCustom = state.isCustomDays || !PRESETS.includes(state.days);
+      presetSelect.value = isCustom ? "custom" : String(state.days);
+      customInput.value = String(state.days);
+      customInput.disabled = !isCustom;
+
+      document.getElementById("startDate").value = state.startDate;
+      document.getElementById("endDate").value = state.endDate;
       document.getElementById("slots").value = state.slots;
       document.getElementById("edition").value = state.edition;
+
+      const quota = getDayQuota(state.days);
+      document.getElementById("dateCalcInfo").textContent =
+        `Total: ${state.days} días · ~${quota} aleyas/día`;
+
       buildDayOptions();
 
       const remaining = Math.max(0, TOTAL_AYAHS - state.cursor);
@@ -368,19 +489,17 @@
         return;
       }
 
-      const quota = getDayQuota(state.days);
       const dayStart = getDayStartOffset(state.selectedDay, state.days);
       const dayEnd = Math.min(TOTAL_AYAHS, dayStart + quota);
       const isCurrentDay = state.selectedDay === activeDay;
       const labels = SLOT_LABELS[state.slots] || SLOT_LABELS[5];
+      const selectedDateLabel = fmtLong.format(parseLocalDate(addDaysIso(state.startDate, state.selectedDay - 1)));
 
       document.getElementById("dayMeta").textContent =
-        `Día ${state.selectedDay}: ${posToRef(dayStart)} → ${posToRef(dayEnd - 1)} (${dayEnd - dayStart} aleyas · ${state.slots} bloques)${isCurrentDay ? " · Modo lectura activa" : " · Vista de consulta"}`;
+        `${selectedDateLabel} · ${posToRef(dayStart)} → ${posToRef(dayEnd - 1)} (${dayEnd - dayStart} aleyas)${isCurrentDay ? " · Lectura activa" : " · Consulta"}`;
 
       const baseBlocks = splitQuotaIntoBlocks(dayStart, dayEnd, state.slots);
       let activePreviewTarget = null;
-
-      // Si estamos en el día actual, el primer bloque pendiente arranca desde state.cursor para no repetir lo ya marcado hoy
       let runningCursor = isCurrentDay ? Math.max(dayStart, Math.min(dayEnd, state.cursor)) : dayStart;
 
       const cards = baseBlocks.map((b, i) => {
